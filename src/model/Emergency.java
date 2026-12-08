@@ -1,0 +1,94 @@
+package model;
+import java.util.ArrayList;
+public class Emergency {
+    private String location;
+    private String IncidentID;
+    private int numPatients;
+    private String InjuryType;
+    private String Severity;
+    private String CurrentStatus;
+    private ArrayList<Patient> patients;
+    public Emergency(String location, String IncidentID,
+                     int numPatients, String InjuryType,
+                     String Severity, String CurrentStatus) {
+
+        this.location = location;
+        this.IncidentID = IncidentID;
+        this.numPatients = numPatients;
+        this.InjuryType = InjuryType;
+        this.Severity = Severity;
+        this.CurrentStatus = CurrentStatus;
+
+        patients = new ArrayList<>();
+    }
+    // GETTERS
+
+    public String getLocation() {
+        return location;
+    }
+
+    public String getIncidentID() {
+        return IncidentID;
+    }
+
+    public int getNumPatients() {
+        return numPatients;
+    }
+
+    public String getInjuryType() {
+        return InjuryType;
+    }
+
+    public String getSeverity() {
+        return Severity;
+    }
+
+    public String getCurrentStatus() {
+        return CurrentStatus;
+    }
+
+    public ArrayList<Patient> getPatients() {
+        return patients;
+    }
+
+    // SETTERS
+
+    public void setLocation(String location) {
+        this.location = location;
+    }
+
+    public void setIncidentID(String IncidentID) {
+        this.IncidentID = IncidentID;
+    }
+
+    public void setNumPatients(int numPatients) {
+        this.numPatients = numPatients;
+    }
+
+    public void setInjuryType(String InjuryType) {
+        this.InjuryType = InjuryType;
+    }
+
+    public void setSeverity(String Severity) {
+        this.Severity = Severity;
+    }
+
+    public void setCurrentStatus(String CurrentStatus) {
+        this.CurrentStatus = CurrentStatus;
+    }
+
+    // PATIENT MANAGEMENT
+
+    public void addPatient(Patient patient) {
+        patients.add(patient);
+        numPatients = patients.size();
+    }
+
+    // UML METHOD
+
+    public Emergency getEmergencyDetails() {
+        return this;
+    }
+}
+
+
