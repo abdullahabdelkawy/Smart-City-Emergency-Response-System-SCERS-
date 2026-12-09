@@ -1,6 +1,6 @@
 package model;
 
-public class EmergencyOperator extends Person {
+public class EmergencyOperator extends Person implements EmergencyStatusManager {
 
     private String operator_ID;
 
@@ -35,7 +35,7 @@ public class EmergencyOperator extends Person {
                                 String ambulance_ID) {
         // model.Ambulance assignment logic will be connected later.
     }
-
+@Override
     public void updateStatus(String incident_ID, String Status) {
         // Status update logic will be connected later.
     }

@@ -1,6 +1,6 @@
 package model;
 
-public class AmbulanceTeam extends Person {
+public class AmbulanceTeam extends Person implements EmergencyStatusManager {
     private String teamID;
     public AmbulanceTeam(String FirstName, String LastName,
                           String Email, String phoneNumber,
