@@ -2,6 +2,7 @@
 package business;
 
 import model.Emergency;
+
 import java.util.ArrayList;
 import java.util.HashMap;
 
@@ -32,7 +33,12 @@ public class EmergencyService {
 
     public Emergency findEmergency(String incident_ID) {
 
+        if (incident_ID == null) {
+            return null;
+        }
+
         for (Emergency emergency : emergencies) {
+
             if (emergency.getIncidentID().equals(incident_ID)) {
                 return emergency;
             }
@@ -41,8 +47,18 @@ public class EmergencyService {
         return null;
     }
 
+    // Verify an emergency and automatically update its status.
     public boolean verifyEmergency(String incident_ID) {
-        return findEmergency(incident_ID) != null;
+
+        Emergency emergency = findEmergency(incident_ID);
+
+        if (emergency == null) {
+            return false;
+        }
+
+        emergency.setCurrentStatus("Verified");
+
+        return true;
     }
 
     public boolean assignAmbulance(String incident_ID,
@@ -96,6 +112,7 @@ public class EmergencyService {
         }
 
         emergency.setCurrentStatus(status.trim());
+
         return true;
     }
 

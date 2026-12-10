@@ -1,4 +1,3 @@
-
 package business;
 
 import model.Ambulance;
@@ -6,10 +5,16 @@ import java.util.ArrayList;
 
 public class AmbulanceService {
 
-    private ArrayList<Ambulance> ambulances;
+    private final ArrayList<Ambulance> ambulances;
 
     public AmbulanceService(ArrayList<Ambulance> ambulances) {
         this.ambulances = ambulances;
+
+        if (this.ambulances.isEmpty()) {
+            this.ambulances.add(new Ambulance("A001", 2, true));
+            this.ambulances.add(new Ambulance("A002", 4, true));
+            this.ambulances.add(new Ambulance("A003", 6, true));
+        }
     }
 
     public Ambulance findAmbulance(String ambulance_ID) {
@@ -34,7 +39,8 @@ public class AmbulanceService {
     public boolean assignAmbulance(String ambulance_ID, int numPatients) {
         Ambulance ambulance = findAmbulance(ambulance_ID);
 
-        if (ambulance == null || !ambulance.isAvailable()
+        if (ambulance == null
+                || !ambulance.isAvailable()
                 || ambulance.getPatientCapacity() < numPatients) {
             return false;
         }

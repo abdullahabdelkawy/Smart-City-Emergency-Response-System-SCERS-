@@ -1,13 +1,20 @@
+
 package model;
+
 import java.util.ArrayList;
+
 public class Emergency {
+
     private String location;
     private String IncidentID;
     private int numPatients;
     private String InjuryType;
     private String Severity;
     private String CurrentStatus;
+    private String hospital_ID;
+
     private ArrayList<Patient> patients;
+
     public Emergency(String location, String IncidentID,
                      int numPatients, String InjuryType,
                      String Severity, String CurrentStatus) {
@@ -18,9 +25,11 @@ public class Emergency {
         this.InjuryType = InjuryType;
         this.Severity = Severity;
         this.CurrentStatus = CurrentStatus;
+        this.hospital_ID = null;
 
         patients = new ArrayList<>();
     }
+
     // GETTERS
 
     public String getLocation() {
@@ -51,6 +60,10 @@ public class Emergency {
         return patients;
     }
 
+    public String getHospital_ID() {
+        return hospital_ID;
+    }
+
     // SETTERS
 
     public void setLocation(String location) {
@@ -77,6 +90,10 @@ public class Emergency {
         this.CurrentStatus = CurrentStatus;
     }
 
+    public void setHospital_ID(String hospital_ID) {
+        this.hospital_ID = hospital_ID;
+    }
+
     // PATIENT MANAGEMENT
 
     public void addPatient(Patient patient) {
@@ -90,5 +107,3 @@ public class Emergency {
         return this;
     }
 }
-
-

@@ -1,5 +1,8 @@
 
 import business.EmergencyManagementSystem;
+import presentation.LoginFrame;
+
+import javax.swing.*;
 import java.io.IOException;
 
 public class Main {
@@ -11,15 +14,14 @@ public class Main {
             EmergencyManagementSystem system =
                     new EmergencyManagementSystem();
 
-            System.out.println(
-                    "Emergency Management System started successfully!"
-            );
-
-            // The GUI will be launched here.
+            SwingUtilities.invokeLater(() -> {
+                LoginFrame login = new LoginFrame(system);
+                login.setVisible(true);
+            });
 
         } catch (IOException e) {
 
-            System.out.println(
+            System.err.println(
                     "Application error: " + e.getMessage()
             );
         }

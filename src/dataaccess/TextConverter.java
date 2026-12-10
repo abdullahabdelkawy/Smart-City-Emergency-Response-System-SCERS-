@@ -18,8 +18,13 @@ public class TextConverter {
             if (patientIDs.length() > 0) {
                 patientIDs.append("~");
             }
+
             patientIDs.append(p.getPatient_ID());
         }
+
+        String hospitalID = e.getHospital_ID() == null
+                ? ""
+                : e.getHospital_ID();
 
         return e.getLocation() + "|" +
                 e.getIncidentID() + "|" +
@@ -27,15 +32,15 @@ public class TextConverter {
                 e.getInjuryType() + "|" +
                 e.getSeverity() + "|" +
                 e.getCurrentStatus() + "|" +
-                patientIDs;
+                patientIDs + "|" +
+                hospitalID;
     }
 
-    // Load emergency without linking patients.
     public static Emergency textToEmergency(String line) {
 
         String[] data = line.split("\\|", -1);
 
-        return new Emergency(
+        Emergency emergency = new Emergency(
                 data[0],
                 data[1],
                 Integer.parseInt(data[2]),
@@ -43,9 +48,16 @@ public class TextConverter {
                 data[4],
                 data[5]
         );
+
+        // Restore hospital assignment if available.
+        // Older records may not contain this field.
+        if (data.length > 7 && !data[7].isEmpty()) {
+            emergency.setHospital_ID(data[7]);
+        }
+
+        return emergency;
     }
 
-    // Load emergency and reconnect its patients.
     public static Emergency textToEmergency(
             String line, ArrayList<Patient> allPatients) {
 
@@ -58,6 +70,7 @@ public class TextConverter {
             String[] patientIDs = data[6].split("~");
 
             for (String patientID : patientIDs) {
+
                 for (Patient patient : allPatients) {
 
                     if (patient.getPatient_ID().equals(patientID)) {
@@ -70,7 +83,6 @@ public class TextConverter {
 
         return emergency;
     }
-
 
     // =========================
     // PATIENT CONVERSION
@@ -105,7 +117,6 @@ public class TextConverter {
         return patient;
     }
 
-
     // =========================
     // AMBULANCE CONVERSION
     // =========================
@@ -128,7 +139,6 @@ public class TextConverter {
         );
     }
 
-
     // =========================
     // HOSPITAL CONVERSION
     // =========================
@@ -150,6 +160,7 @@ public class TextConverter {
         ArrayList<String> specialists = new ArrayList<>();
 
         if (!data[5].isEmpty()) {
+
             String[] values = data[5].split("~");
 
             for (String value : values) {
@@ -166,7 +177,6 @@ public class TextConverter {
                 specialists
         );
     }
-
 
     // =========================
     // REPORTER CONVERSION
@@ -194,7 +204,6 @@ public class TextConverter {
         );
     }
 
-
     // =========================
     // EMERGENCY OPERATOR CONVERSION
     // =========================
@@ -220,7 +229,6 @@ public class TextConverter {
                 data[4]
         );
     }
-
 
     // =========================
     // AMBULANCE TEAM CONVERSION
@@ -248,5 +256,3 @@ public class TextConverter {
         );
     }
 }
-
-
