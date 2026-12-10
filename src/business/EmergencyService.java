@@ -2,7 +2,6 @@
 package business;
 
 import model.Emergency;
-import model.Ambulance;
 import java.util.ArrayList;
 import java.util.HashMap;
 
@@ -14,13 +13,16 @@ public class EmergencyService {
 
     public EmergencyService(ArrayList<Emergency> emergencies,
                             AmbulanceService ambulanceService) {
+
         this.emergencies = emergencies;
         this.ambulanceService = ambulanceService;
         this.ambulanceAssignments = new HashMap<>();
     }
 
     public Emergency reportEmergency(Emergency emergency) {
-        if (emergency == null || findEmergency(emergency.getIncidentID()) != null) {
+
+        if (emergency == null ||
+                findEmergency(emergency.getIncidentID()) != null) {
             return null;
         }
 
@@ -29,11 +31,13 @@ public class EmergencyService {
     }
 
     public Emergency findEmergency(String incident_ID) {
+
         for (Emergency emergency : emergencies) {
             if (emergency.getIncidentID().equals(incident_ID)) {
                 return emergency;
             }
         }
+
         return null;
     }
 
@@ -41,10 +45,13 @@ public class EmergencyService {
         return findEmergency(incident_ID) != null;
     }
 
-    public boolean assignAmbulance(String incident_ID, String ambulance_ID) {
+    public boolean assignAmbulance(String incident_ID,
+                                   String ambulance_ID) {
+
         Emergency emergency = findEmergency(incident_ID);
 
-        if (emergency == null) {
+        if (emergency == null ||
+                ambulanceAssignments.containsKey(incident_ID)) {
             return false;
         }
 
@@ -61,18 +68,73 @@ public class EmergencyService {
     }
 
     public boolean updateStatus(String incident_ID, String status) {
+
         Emergency emergency = findEmergency(incident_ID);
 
-        if (emergency == null || status == null || status.trim().isEmpty()) {
+        if (emergency == null ||
+                status == null ||
+                status.trim().isEmpty()) {
             return false;
         }
 
-        emergency.setCurrentStatus(status);
+        if (status.trim().equalsIgnoreCase("Completed")) {
+
+            String ambulance_ID =
+                    ambulanceAssignments.get(incident_ID);
+
+            if (ambulance_ID != null) {
+
+                boolean released =
+                        ambulanceService.releaseAmbulance(ambulance_ID);
+
+                if (!released) {
+                    return false;
+                }
+
+                ambulanceAssignments.remove(incident_ID);
+            }
+        }
+
+        emergency.setCurrentStatus(status.trim());
         return true;
     }
 
     public String getAssignedAmbulance(String incident_ID) {
         return ambulanceAssignments.get(incident_ID);
+    }
+
+    // Convert assignments into text lines for file storage.
+    public ArrayList<String> getSavedAssignments() {
+
+        ArrayList<String> saved = new ArrayList<>();
+
+        for (String incidentID : ambulanceAssignments.keySet()) {
+
+            saved.add(
+                    incidentID + "|" +
+                            ambulanceAssignments.get(incidentID)
+            );
+        }
+
+        return saved;
+    }
+
+    // Restore assignments after loading application data.
+    public void restoreAssignments(ArrayList<String> savedAssignments) {
+
+        ambulanceAssignments.clear();
+
+        for (String line : savedAssignments) {
+
+            String[] parts = line.split("\\|", -1);
+
+            if (parts.length == 2 &&
+                    findEmergency(parts[0]) != null &&
+                    ambulanceService.findAmbulance(parts[1]) != null) {
+
+                ambulanceAssignments.put(parts[0], parts[1]);
+            }
+        }
     }
 
     public ArrayList<Emergency> getEmergencies() {

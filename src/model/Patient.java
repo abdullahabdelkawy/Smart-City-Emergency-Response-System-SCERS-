@@ -1,3 +1,4 @@
+
 package model;
 
 public class Patient {
@@ -5,6 +6,7 @@ public class Patient {
     private String patient_ID;
     private String Condition;
     private boolean requires_hosp;
+    private String hospital_ID;
 
     public Patient(String patient_ID, String Condition,
                    boolean requires_hosp) {
@@ -12,6 +14,7 @@ public class Patient {
         this.patient_ID = patient_ID;
         this.Condition = Condition;
         this.requires_hosp = requires_hosp;
+        this.hospital_ID = null;
     }
 
     public String getPatient_ID() {
@@ -39,7 +42,11 @@ public class Patient {
     }
 
     public void assignHospital(String hospital_ID) {
-        // model.Hospital assignment will be connected later.
+        this.hospital_ID = hospital_ID;
+    }
+
+    public String getHospital_ID() {
+        return hospital_ID;
     }
 }
 
