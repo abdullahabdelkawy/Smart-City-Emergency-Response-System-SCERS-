@@ -2,6 +2,7 @@
 package dataaccess;
 
 import model.*;
+
 import java.util.ArrayList;
 
 public class TextConverter {
@@ -15,6 +16,7 @@ public class TextConverter {
         StringBuilder patientIDs = new StringBuilder();
 
         for (Patient p : e.getPatients()) {
+
             if (patientIDs.length() > 0) {
                 patientIDs.append("~");
             }
@@ -49,8 +51,7 @@ public class TextConverter {
                 data[5]
         );
 
-        // Restore hospital assignment if available.
-        // Older records may not contain this field.
+        // Restore hospital assignment.
         if (data.length > 7 && !data[7].isEmpty()) {
             emergency.setHospital_ID(data[7]);
         }
@@ -65,6 +66,7 @@ public class TextConverter {
 
         Emergency emergency = textToEmergency(line);
 
+        // Restore patient relationships.
         if (data.length > 6 && !data[6].isEmpty()) {
 
             String[] patientIDs = data[6].split("~");
@@ -96,6 +98,8 @@ public class TextConverter {
 
         return p.getPatient_ID() + "|" +
                 p.getCondition() + "|" +
+                p.getInjuryType() + "|" +
+                p.getSeverity() + "|" +
                 p.isRequires_hosp() + "|" +
                 hospitalID;
     }
@@ -104,14 +108,40 @@ public class TextConverter {
 
         String[] data = line.split("\\|", -1);
 
-        Patient patient = new Patient(
-                data[0],
-                data[1],
-                Boolean.parseBoolean(data[2])
-        );
+        Patient patient;
 
-        if (data.length > 3 && !data[3].isEmpty()) {
-            patient.assignHospital(data[3]);
+        // New format:
+        // ID | Condition | Injury Type | Severity | Requires Hospital | Hospital ID
+        if (data.length >= 6) {
+
+            patient = new Patient(
+                    data[0],
+                    data[2],
+                    data[3]
+            );
+
+            patient.setRequires_hosp(
+                    Boolean.parseBoolean(data[4])
+            );
+
+            if (!data[5].isEmpty()) {
+                patient.assignHospital(data[5]);
+            }
+        }
+
+        // Old format:
+        // ID | Condition | Requires Hospital | Hospital ID
+        else {
+
+            patient = new Patient(
+                    data[0],
+                    data[1],
+                    Boolean.parseBoolean(data[2])
+            );
+
+            if (data.length > 3 && !data[3].isEmpty()) {
+                patient.assignHospital(data[3]);
+            }
         }
 
         return patient;

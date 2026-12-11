@@ -4,6 +4,7 @@ package presentation;
 import business.EmergencyManagementSystem;
 import model.Emergency;
 import model.Hospital;
+import model.Patient;
 
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
@@ -18,9 +19,9 @@ public class AmbulanceTeamFrame extends JFrame {
     private DefaultTableModel tableModel;
     private JComboBox<String> statusBox;
 
-    // The hospital explicitly selected by the team.
     private String selectedHospitalID;
     private String selectedHospitalIncidentID;
+    private String selectedIncidentID;
 
     public AmbulanceTeamFrame(EmergencyManagementSystem system) {
 
@@ -36,8 +37,6 @@ public class AmbulanceTeamFrame extends JFrame {
                 BorderFactory.createEmptyBorder(20, 20, 20, 20)
         );
 
-        // HEADER
-
         JLabel title = new JLabel(
                 "Ambulance Team Dashboard",
                 SwingConstants.CENTER
@@ -52,8 +51,6 @@ public class AmbulanceTeamFrame extends JFrame {
         JPanel headerPanel = new JPanel(new GridLayout(2, 1, 5, 5));
         headerPanel.add(title);
         headerPanel.add(subtitle);
-
-        // EMERGENCY TABLE
 
         String[] columns = {
                 "Incident ID",
@@ -79,9 +76,23 @@ public class AmbulanceTeamFrame extends JFrame {
                 ListSelectionModel.SINGLE_SELECTION
         );
 
-        JScrollPane tableScroll = new JScrollPane(emergencyTable);
+        emergencyTable.getSelectionModel().addListSelectionListener(e -> {
+            if (!e.getValueIsAdjusting()) {
+                int row = emergencyTable.getSelectedRow();
 
-        // BUTTONS
+                if (row == -1) {
+                    selectedIncidentID = null;
+                } else {
+                    int modelRow =
+                            emergencyTable.convertRowIndexToModel(row);
+
+                    selectedIncidentID =
+                            tableModel.getValueAt(modelRow, 0).toString();
+                }
+            }
+        });
+
+        JScrollPane tableScroll = new JScrollPane(emergencyTable);
 
         JButton viewButton = new JButton("View Emergency Details");
         JButton hospitalButton = new JButton("View All Hospitals");
@@ -107,16 +118,12 @@ public class AmbulanceTeamFrame extends JFrame {
             new LoginFrame(system).setVisible(true);
         });
 
-        // LEFT PANEL
-
         JPanel leftPanel = new JPanel(new GridLayout(0, 1, 8, 8));
 
         leftPanel.add(viewButton);
         leftPanel.add(hospitalButton);
         leftPanel.add(admitButton);
         leftPanel.add(refreshButton);
-
-        // RIGHT PANEL
 
         JPanel rightPanel = new JPanel(new GridLayout(0, 1, 8, 8));
 
@@ -132,8 +139,6 @@ public class AmbulanceTeamFrame extends JFrame {
         controlPanel.add(leftPanel);
         controlPanel.add(rightPanel);
 
-        // MAIN LAYOUT
-
         mainPanel.add(headerPanel, BorderLayout.NORTH);
         mainPanel.add(tableScroll, BorderLayout.CENTER);
         mainPanel.add(controlPanel, BorderLayout.SOUTH);
@@ -143,13 +148,14 @@ public class AmbulanceTeamFrame extends JFrame {
         refreshData();
     }
 
-    // GET SELECTED INCIDENT
+    // GET SELECTED EMERGENCY AND CHECK ITS STATUS
 
     private String getSelectedIncidentID() {
 
         int selectedRow = emergencyTable.getSelectedRow();
 
         if (selectedRow == -1) {
+
             JOptionPane.showMessageDialog(
                     this,
                     "Please select an emergency first.",
@@ -163,10 +169,44 @@ public class AmbulanceTeamFrame extends JFrame {
         int modelRow =
                 emergencyTable.convertRowIndexToModel(selectedRow);
 
-        return tableModel.getValueAt(modelRow, 0).toString();
+        String incidentID =
+                tableModel.getValueAt(modelRow, 0).toString();
+
+        Emergency emergency =
+                system.getAmbulanceTeamService().getIncident(incidentID);
+
+        if (emergency == null) {
+
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Emergency not found. Please refresh the dashboard."
+            );
+
+            refreshData();
+            return null;
+        }
+
+        if (emergency.getCurrentStatus() != null
+                && emergency.getCurrentStatus().equalsIgnoreCase("Completed")) {
+
+            selectedIncidentID = null;
+
+            JOptionPane.showMessageDialog(
+                    this,
+                    "This emergency has already been completed and can no longer be managed.",
+                    "Emergency Completed",
+                    JOptionPane.WARNING_MESSAGE
+            );
+
+            refreshData();
+            return null;
+        }
+
+        selectedIncidentID = incidentID;
+        return incidentID;
     }
 
-    // VIEW EMERGENCY
+    // VIEW EMERGENCY AND INDIVIDUAL PATIENT DETAILS
 
     private void viewEmergency() {
 
@@ -180,7 +220,6 @@ public class AmbulanceTeamFrame extends JFrame {
                 system.getAmbulanceTeamService().getIncident(incidentID);
 
         if (emergency == null) {
-            JOptionPane.showMessageDialog(this, "Emergency not found.");
             return;
         }
 
@@ -198,18 +237,57 @@ public class AmbulanceTeamFrame extends JFrame {
             }
         }
 
-        String details =
-                "Incident ID: " + emergency.getIncidentID()
-                        + "\nLocation: " + emergency.getLocation()
-                        + "\nNumber of Patients: " + emergency.getNumPatients()
-                        + "\nInjury Type: " + emergency.getInjuryType()
-                        + "\nSeverity: " + emergency.getSeverity()
-                        + "\nCurrent Status: " + emergency.getCurrentStatus()
-                        + "\nHospital: " + hospitalName;
+        StringBuilder details = new StringBuilder();
+
+        details.append("Incident ID: ")
+                .append(emergency.getIncidentID())
+                .append("\nLocation: ")
+                .append(emergency.getLocation())
+                .append("\nNumber of Patients: ")
+                .append(emergency.getNumPatients())
+                .append("\nCurrent Status: ")
+                .append(emergency.getCurrentStatus())
+                .append("\nHospital: ")
+                .append(hospitalName)
+                .append("\n\nPATIENT DETAILS\n");
+
+        if (emergency.getPatients() == null
+                || emergency.getPatients().isEmpty()) {
+
+            details.append("\nNo individual patient records found.");
+
+        } else {
+
+            int count = 1;
+
+            for (Patient patient : emergency.getPatients()) {
+
+                details.append("\nPatient ")
+                        .append(count++)
+                        .append("\nPatient ID: ")
+                        .append(patient.getPatient_ID())
+                        .append("\nInjury Type: ")
+                        .append(patient.getInjuryType())
+                        .append("\nSeverity: ")
+                        .append(patient.getSeverity())
+                        .append("\nHospital Required: ")
+                        .append(patient.isRequires_hosp()
+                                ? "Yes" : "Not yet decided")
+                        .append("\n-------------------------");
+            }
+        }
+
+        JTextArea detailsArea = new JTextArea(details.toString());
+        detailsArea.setEditable(false);
+        detailsArea.setFont(new Font("Monospaced", Font.PLAIN, 13));
+        detailsArea.setCaretPosition(0);
+
+        JScrollPane scrollPane = new JScrollPane(detailsArea);
+        scrollPane.setPreferredSize(new Dimension(450, 350));
 
         JOptionPane.showMessageDialog(
                 this,
-                details,
+                scrollPane,
                 "Emergency Details",
                 JOptionPane.INFORMATION_MESSAGE
         );
@@ -238,10 +316,13 @@ public class AmbulanceTeamFrame extends JFrame {
                     system.getAmbulanceTeamService()
                             .getAssignedHospital(incidentID);
 
+            String name = assignedHospital == null
+                    ? "Unknown hospital"
+                    : assignedHospital.getHospital_name();
+
             JOptionPane.showMessageDialog(
                     this,
-                    "This emergency has already been admitted to:\n"
-                            + assignedHospital.getHospital_name(),
+                    "This emergency has already been admitted to:\n" + name,
                     "Already Admitted",
                     JOptionPane.INFORMATION_MESSAGE
             );
@@ -249,10 +330,32 @@ public class AmbulanceTeamFrame extends JFrame {
             return;
         }
 
-        // Clear an old selection when choosing for another emergency.
         if (!incidentID.equals(selectedHospitalIncidentID)) {
             selectedHospitalID = null;
             selectedHospitalIncidentID = incidentID;
+        }
+
+        StringBuilder requiredSpecialties = new StringBuilder();
+
+        if (emergency.getPatients() != null) {
+
+            for (Patient patient : emergency.getPatients()) {
+
+                String injury = patient.getInjuryType();
+
+                if (injury != null && !injury.trim().isEmpty()) {
+
+                    if (requiredSpecialties.length() > 0) {
+                        requiredSpecialties.append(", ");
+                    }
+
+                    requiredSpecialties.append(injury);
+                }
+            }
+        }
+
+        if (requiredSpecialties.length() == 0) {
+            requiredSpecialties.append(emergency.getInjuryType());
         }
 
         JDialog dialog = new JDialog(
@@ -273,7 +376,7 @@ public class AmbulanceTeamFrame extends JFrame {
 
         JLabel requirement = new JLabel(
                 "Required beds: " + emergency.getNumPatients()
-                        + " | Required specialty: " + emergency.getInjuryType(),
+                        + " | Required specialties: " + requiredSpecialties,
                 SwingConstants.CENTER
         );
 
@@ -345,15 +448,13 @@ public class AmbulanceTeamFrame extends JFrame {
                 return;
             }
 
-            int modelRow =
-                    hospitalTable.convertRowIndexToModel(row);
+            int modelRow = hospitalTable.convertRowIndexToModel(row);
 
             String hospitalID =
                     hospitalModel.getValueAt(modelRow, 0).toString();
 
             Hospital hospital =
-                    system.getAmbulanceTeamService()
-                            .getHospital(hospitalID);
+                    system.getAmbulanceTeamService().getHospital(hospitalID);
 
             if (hospital == null) {
                 return;
@@ -386,6 +487,27 @@ public class AmbulanceTeamFrame extends JFrame {
 
         chooseButton.addActionListener(e -> {
 
+            // Recheck in case the emergency was completed while this
+            // hospital-selection dialog was open.
+            Emergency latestEmergency =
+                    system.getAmbulanceTeamService().getIncident(incidentID);
+
+            if (latestEmergency == null
+                    || "Completed".equalsIgnoreCase(
+                    latestEmergency.getCurrentStatus())) {
+
+                JOptionPane.showMessageDialog(
+                        dialog,
+                        "This emergency has been completed and can no longer be managed.",
+                        "Emergency Completed",
+                        JOptionPane.WARNING_MESSAGE
+                );
+
+                dialog.dispose();
+                refreshData();
+                return;
+            }
+
             int row = hospitalTable.getSelectedRow();
 
             if (row == -1) {
@@ -396,8 +518,7 @@ public class AmbulanceTeamFrame extends JFrame {
                 return;
             }
 
-            int modelRow =
-                    hospitalTable.convertRowIndexToModel(row);
+            int modelRow = hospitalTable.convertRowIndexToModel(row);
 
             String hospitalID =
                     hospitalModel.getValueAt(modelRow, 0).toString();
@@ -430,8 +551,7 @@ public class AmbulanceTeamFrame extends JFrame {
             selectedHospitalIncidentID = incidentID;
 
             Hospital selectedHospital =
-                    system.getAmbulanceTeamService()
-                            .getHospital(hospitalID);
+                    system.getAmbulanceTeamService().getHospital(hospitalID);
 
             JOptionPane.showMessageDialog(
                     dialog,
@@ -458,7 +578,7 @@ public class AmbulanceTeamFrame extends JFrame {
         dialog.setVisible(true);
     }
 
-    // ADMIT PATIENTS TO THE SELECTED HOSPITAL
+    // ADMIT PATIENTS
 
     private void admitPatients() {
 
@@ -505,6 +625,7 @@ public class AmbulanceTeamFrame extends JFrame {
                         .getHospital(selectedHospitalID);
 
         if (hospital == null) {
+
             selectedHospitalID = null;
 
             JOptionPane.showMessageDialog(
@@ -515,7 +636,6 @@ public class AmbulanceTeamFrame extends JFrame {
             return;
         }
 
-        // Check suitability again in case beds or capacity have changed.
         boolean suitable =
                 system.getAmbulanceTeamService()
                         .isHospitalSuitable(incidentID, selectedHospitalID);
@@ -556,6 +676,11 @@ public class AmbulanceTeamFrame extends JFrame {
             return;
         }
 
+        // Check again after confirmation.
+        if (getSelectedIncidentID() == null) {
+            return;
+        }
+
         boolean success =
                 system.getAmbulanceTeamService()
                         .admitEmergency(incidentID, selectedHospitalID);
@@ -576,11 +701,13 @@ public class AmbulanceTeamFrame extends JFrame {
                     this,
                     "Patients admitted successfully!\n\n"
                             + "Hospital: "
-                            + assignedHospital.getHospital_name()
+                            + (assignedHospital == null
+                            ? "Unknown" : assignedHospital.getHospital_name())
                             + "\nPatients admitted: "
                             + emergency.getNumPatients()
                             + "\nRemaining beds: "
-                            + assignedHospital.getAvailableBeds(),
+                            + (assignedHospital == null
+                            ? "Unknown" : assignedHospital.getAvailableBeds()),
                     "Admission Successful",
                     JOptionPane.INFORMATION_MESSAGE
             );
@@ -636,14 +763,23 @@ public class AmbulanceTeamFrame extends JFrame {
         }
     }
 
-    // REFRESH DATA
+    // REFRESH DATA AND PRESERVE SELECTION
 
     private void refreshData() {
+
+        String previousSelection = selectedIncidentID;
 
         tableModel.setRowCount(0);
 
         for (Emergency emergency :
                 system.getEmergencyService().getEmergencies()) {
+
+            // Do not display completed emergencies.
+            if (emergency.getCurrentStatus() != null
+                    && emergency.getCurrentStatus()
+                    .equalsIgnoreCase("Completed")) {
+                continue;
+            }
 
             String hospitalName = "Not assigned";
 
@@ -668,6 +804,33 @@ public class AmbulanceTeamFrame extends JFrame {
                     emergency.getCurrentStatus(),
                     hospitalName
             });
+        }
+
+        // Restore the previous selection if that emergency is still visible.
+        selectedIncidentID = null;
+
+        if (previousSelection != null) {
+
+            for (int row = 0; row < tableModel.getRowCount(); row++) {
+
+                String currentID =
+                        tableModel.getValueAt(row, 0).toString();
+
+                if (currentID.equals(previousSelection)) {
+
+                    emergencyTable.setRowSelectionInterval(row, row);
+                    selectedIncidentID = currentID;
+                    break;
+                }
+            }
+        }
+
+        // Clear a hospital choice if its emergency is no longer selected.
+        if (selectedHospitalIncidentID != null
+                && !selectedHospitalIncidentID.equals(selectedIncidentID)) {
+
+            selectedHospitalID = null;
+            selectedHospitalIncidentID = null;
         }
     }
 

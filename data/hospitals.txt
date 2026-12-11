@@ -1,0 +1,5 @@
+H001|El Shorouk City|Al Shorouk General Hospital|16|15|Accident~Fracture~Respiratory~Other
+H002|New Cairo|New Cairo Cardiac Center|11|10|Cardiac~Respiratory
+H003|El Shorouk City|Shorouk Burn and Trauma Hospital|8|8|Burn~Fracture~Accident
+H004|New Administrative Capital|Capital Medical Center|30|25|Cardiac~Respiratory~Fracture~Burn~Accident~Other
+H005|Badr City|Badr General Hospital|10|8|Other~Respiratory~Accident

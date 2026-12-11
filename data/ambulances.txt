@@ -1,0 +1,3 @@
+A001|2|true
+A002|4|true
+A003|6|true

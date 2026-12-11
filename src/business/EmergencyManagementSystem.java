@@ -7,27 +7,27 @@ import model.Hospital;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Arrays;
 
 public class EmergencyManagementSystem {
 
-    private final PersistenceManager data;
+    private PersistenceManager data;
 
-    private final AmbulanceService ambulanceService;
-    private final HospitalService hospitalService;
-    private final EmergencyService emergencyService;
-    private final PatientService patientService;
-    private final ReporterService reporterService;
-    private final EmergencyOperatorService operatorService;
-    private final AmbulanceTeamService ambulanceTeamService;
+    private AmbulanceService ambulanceService;
+    private HospitalService hospitalService;
+    private EmergencyService emergencyService;
+    private PatientService patientService;
+    private ReporterService reporterService;
+    private EmergencyOperatorService emergencyOperatorService;
+    private AmbulanceTeamService ambulanceTeamService;
 
     public EmergencyManagementSystem() throws IOException {
 
         data = new PersistenceManager();
         data.loadAll();
 
-        // Initialize ambulances if none exist.
+        // Initialize ambulances if no saved ambulances exist.
         if (data.getAmbulances().isEmpty()) {
-
             data.getAmbulances().add(
                     new Ambulance("A001", 4, true)
             );
@@ -41,20 +41,25 @@ public class EmergencyManagementSystem {
             );
         }
 
-        // Initialize hospitals if none exist.
+        // Initialize hospitals if no saved hospitals exist.
         if (data.getHospitals().isEmpty()) {
             initializeHospitals();
         }
 
-        ambulanceService = new AmbulanceService(data.getAmbulances());
+        ambulanceService = new AmbulanceService(
+                data.getAmbulances()
+        );
 
-        hospitalService = new HospitalService(data.getHospitals());
+        hospitalService = new HospitalService(
+                data.getHospitals()
+        );
 
         emergencyService = new EmergencyService(
                 data.getEmergencies(),
                 ambulanceService
         );
 
+        // Restore existing ambulance assignments.
         emergencyService.restoreAssignments(
                 data.getAmbulanceAssignments()
         );
@@ -65,101 +70,87 @@ public class EmergencyManagementSystem {
                 emergencyService
         );
 
-        reporterService = new ReporterService(emergencyService);
+        reporterService = new ReporterService(
+                emergencyService,
+                patientService,
+                data.getReporters()
+        );
 
-        operatorService = new EmergencyOperatorService(emergencyService);
+        emergencyOperatorService =
+                new EmergencyOperatorService(
+                        emergencyService
+                );
 
         ambulanceTeamService = new AmbulanceTeamService(
                 emergencyService,
                 hospitalService
         );
-
-        saveData();
     }
 
-    // Initialize five demo hospitals with their specialties.
     private void initializeHospitals() {
 
-        // H001: Al Shorouk General Hospital
-        ArrayList<String> specialties1 = new ArrayList<>();
-        specialties1.add("Accident");
-        specialties1.add("Fracture");
-        specialties1.add("Respiratory");
-        specialties1.add("Other");
+        ArrayList<Hospital> hospitals = data.getHospitals();
 
-        // H002: New Cairo Cardiac Center
-        ArrayList<String> specialties2 = new ArrayList<>();
-        specialties2.add("Cardiac");
-        specialties2.add("Respiratory");
-
-        // H003: Shorouk Burn and Trauma Hospital
-        ArrayList<String> specialties3 = new ArrayList<>();
-        specialties3.add("Burn");
-        specialties3.add("Fracture");
-        specialties3.add("Accident");
-
-        // H004: Capital Medical Center
-        ArrayList<String> specialties4 = new ArrayList<>();
-        specialties4.add("Cardiac");
-        specialties4.add("Respiratory");
-        specialties4.add("Fracture");
-        specialties4.add("Burn");
-        specialties4.add("Accident");
-        specialties4.add("Other");
-
-        // H005: Badr General Hospital
-        ArrayList<String> specialties5 = new ArrayList<>();
-        specialties5.add("Other");
-        specialties5.add("Respiratory");
-        specialties5.add("Accident");
-
-        data.getHospitals().add(new Hospital(
+        hospitals.add(new Hospital(
                 "H001",
                 "El Shorouk City",
                 "Al Shorouk General Hospital",
                 20,
                 15,
-                specialties1
+                new ArrayList<>(Arrays.asList(
+                        "Accident", "Fracture",
+                        "Respiratory", "Other"
+                ))
         ));
 
-        data.getHospitals().add(new Hospital(
+        hospitals.add(new Hospital(
                 "H002",
                 "New Cairo",
                 "New Cairo Cardiac Center",
                 12,
                 10,
-                specialties2
+                new ArrayList<>(Arrays.asList(
+                        "Cardiac", "Respiratory"
+                ))
         ));
 
-        data.getHospitals().add(new Hospital(
+        hospitals.add(new Hospital(
                 "H003",
                 "El Shorouk City",
                 "Shorouk Burn and Trauma Hospital",
                 8,
                 8,
-                specialties3
+                new ArrayList<>(Arrays.asList(
+                        "Burn", "Fracture", "Accident"
+                ))
         ));
 
-        data.getHospitals().add(new Hospital(
+        hospitals.add(new Hospital(
                 "H004",
                 "New Administrative Capital",
                 "Capital Medical Center",
                 30,
                 25,
-                specialties4
+                new ArrayList<>(Arrays.asList(
+                        "Cardiac", "Respiratory",
+                        "Fracture", "Burn",
+                        "Accident", "Other"
+                ))
         ));
 
-        data.getHospitals().add(new Hospital(
+        hospitals.add(new Hospital(
                 "H005",
                 "Badr City",
                 "Badr General Hospital",
                 10,
                 8,
-                specialties5
+                new ArrayList<>(Arrays.asList(
+                        "Other", "Respiratory", "Accident"
+                ))
         ));
     }
 
-    // Save all system data.
+    // Save all application data.
     public void saveData() throws IOException {
 
         data.setAmbulanceAssignments(
@@ -167,6 +158,14 @@ public class EmergencyManagementSystem {
         );
 
         data.saveAll();
+    }
+
+    // Release all assigned ambulances and save data on shutdown.
+    public void close() throws IOException {
+
+        emergencyService.releaseAllAssignments();
+
+        saveData();
     }
 
     public AmbulanceService getAmbulanceService() {
@@ -189,8 +188,8 @@ public class EmergencyManagementSystem {
         return reporterService;
     }
 
-    public EmergencyOperatorService getOperatorService() {
-        return operatorService;
+    public EmergencyOperatorService getEmergencyOperatorService() {
+        return emergencyOperatorService;
     }
 
     public AmbulanceTeamService getAmbulanceTeamService() {

@@ -3,6 +3,7 @@ package business;
 
 import model.Emergency;
 import model.Hospital;
+import model.Patient;
 
 import java.util.ArrayList;
 
@@ -13,6 +14,7 @@ public class AmbulanceTeamService implements EmergencyStatusManager {
 
     public AmbulanceTeamService(EmergencyService emergencyService,
                                 HospitalService hospitalService) {
+
         this.emergencyService = emergencyService;
         this.hospitalService = hospitalService;
     }
@@ -26,7 +28,6 @@ public class AmbulanceTeamService implements EmergencyStatusManager {
         return emergencyService.updateStatus(incident_ID, status);
     }
 
-    // Return every hospital registered in the system.
     public ArrayList<Hospital> getAllHospitals() {
         return hospitalService.getHospitals();
     }
@@ -35,8 +36,66 @@ public class AmbulanceTeamService implements EmergencyStatusManager {
         return hospitalService.findHospital(hospital_ID);
     }
 
-    // Check whether a particular hospital can receive this emergency.
-    public boolean isHospitalSuitable(String incident_ID, String hospital_ID) {
+    // Get the actual injury types from the emergency's patient records.
+    private ArrayList<String> getRequiredSpecialties(Emergency emergency) {
+
+        ArrayList<String> specialties = new ArrayList<>();
+
+        if (emergency.getPatients() != null) {
+
+            for (Patient patient : emergency.getPatients()) {
+
+                String injuryType = patient.getInjuryType();
+
+                if (injuryType != null && !injuryType.trim().isEmpty()) {
+
+                    boolean alreadyAdded = false;
+
+                    for (String existing : specialties) {
+                        if (existing.equalsIgnoreCase(injuryType.trim())) {
+                            alreadyAdded = true;
+                            break;
+                        }
+                    }
+
+                    if (!alreadyAdded) {
+                        specialties.add(injuryType.trim());
+                    }
+                }
+            }
+        }
+
+        // Compatibility with older emergency records without patient links.
+        if (specialties.isEmpty()) {
+
+            String injuryType = emergency.getInjuryType();
+
+            if (injuryType != null
+                    && !injuryType.trim().isEmpty()
+                    && !injuryType.equalsIgnoreCase("Multiple")) {
+
+                specialties.add(injuryType.trim());
+            }
+        }
+
+        return specialties;
+    }
+
+    private boolean hospitalHasSpecialty(
+            Hospital hospital, String requiredSpecialty) {
+
+        for (String specialty : hospital.getMedicalSpecialists()) {
+
+            if (specialty.equalsIgnoreCase(requiredSpecialty)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public boolean isHospitalSuitable(String incident_ID,
+                                      String hospital_ID) {
 
         Emergency emergency = emergencyService.findEmergency(incident_ID);
         Hospital hospital = hospitalService.findHospital(hospital_ID);
@@ -46,15 +105,30 @@ public class AmbulanceTeamService implements EmergencyStatusManager {
         }
 
         int requiredBeds = emergency.getNumPatients();
-        String requiredSpecialty = emergency.getInjuryType();
 
-        return requiredBeds > 0
-                && hospital.getAvailableBeds() >= requiredBeds
-                && hospital.getEmergencyCapacity() >= requiredBeds
-                && hospital.getMedicalSpecialists().contains(requiredSpecialty);
+        if (requiredBeds <= 0
+                || hospital.getAvailableBeds() < requiredBeds
+                || hospital.getEmergencyCapacity() < requiredBeds) {
+            return false;
+        }
+
+        ArrayList<String> requiredSpecialties =
+                getRequiredSpecialties(emergency);
+
+        if (requiredSpecialties.isEmpty()) {
+            return false;
+        }
+
+        for (String specialty : requiredSpecialties) {
+
+            if (!hospitalHasSpecialty(hospital, specialty)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
-    // Explain why a hospital is unsuitable.
     public String getHospitalSuitabilityReason(String incident_ID,
                                                String hospital_ID) {
 
@@ -66,24 +140,34 @@ public class AmbulanceTeamService implements EmergencyStatusManager {
         }
 
         int requiredBeds = emergency.getNumPatients();
-        String specialty = emergency.getInjuryType();
 
         ArrayList<String> reasons = new ArrayList<>();
 
         if (requiredBeds <= 0) {
-            reasons.add("Invalid number of patients");
+            reasons.add("Invalid number of patients.");
         }
 
         if (hospital.getAvailableBeds() < requiredBeds) {
-            reasons.add("Not enough available beds");
+            reasons.add("Not enough available beds.");
         }
 
         if (hospital.getEmergencyCapacity() < requiredBeds) {
-            reasons.add("Insufficient emergency capacity");
+            reasons.add("Insufficient emergency capacity.");
         }
 
-        if (!hospital.getMedicalSpecialists().contains(specialty)) {
-            reasons.add("Required specialty unavailable: " + specialty);
+        ArrayList<String> requiredSpecialties =
+                getRequiredSpecialties(emergency);
+
+        if (requiredSpecialties.isEmpty()) {
+            reasons.add("No individual patient injury information is available.");
+        } else {
+
+            for (String specialty : requiredSpecialties) {
+
+                if (!hospitalHasSpecialty(hospital, specialty)) {
+                    reasons.add("Required specialty unavailable: " + specialty);
+                }
+            }
         }
 
         if (reasons.isEmpty()) {
@@ -93,7 +177,7 @@ public class AmbulanceTeamService implements EmergencyStatusManager {
         return String.join(", ", reasons);
     }
 
-    // Keep the existing method for compatibility with other classes.
+    // Find the first hospital suitable for all patients.
     public Hospital selectHospital(String incident_ID) {
 
         Emergency emergency = emergencyService.findEmergency(incident_ID);
@@ -106,13 +190,18 @@ public class AmbulanceTeamService implements EmergencyStatusManager {
             return hospitalService.findHospital(emergency.getHospital_ID());
         }
 
-        return hospitalService.findSuitableHospital(
-                emergency.getNumPatients(),
-                emergency.getInjuryType()
-        );
+        for (Hospital hospital : hospitalService.getHospitals()) {
+
+            if (isHospitalSuitable(
+                    incident_ID, hospital.getHospital_ID())) {
+                return hospital;
+            }
+        }
+
+        return null;
     }
 
-    // Admit patients to the hospital explicitly selected by the team.
+    // Admit the emergency to the explicitly selected hospital.
     public boolean admitEmergency(String incident_ID, String hospital_ID) {
 
         Emergency emergency = emergencyService.findEmergency(incident_ID);
@@ -135,6 +224,7 @@ public class AmbulanceTeamService implements EmergencyStatusManager {
         }
 
         emergency.setHospital_ID(hospital_ID);
+
         return true;
     }
 

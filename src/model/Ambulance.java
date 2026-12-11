@@ -1,6 +1,8 @@
+
 package model;
 
 public class Ambulance {
+
     private String ambulance_ID;
     private int patientCapacity;
     private boolean isAvailable;
@@ -26,6 +28,7 @@ public class Ambulance {
     }
 
     public Ambulance getAmbulanceDetails(String ambulance_ID) {
+
         if (this.ambulance_ID.equals(ambulance_ID)) {
             return this;
         }
@@ -35,7 +38,11 @@ public class Ambulance {
 
     public void UpdateAvailability(String ambulance_ID) {
         if (this.ambulance_ID.equals(ambulance_ID)) {
-            isAvailable = !isAvailable;
+            isAvailable = true;
         }
+    }
+
+    public void setAvailability(boolean available) {
+        this.isAvailable = available;
     }
 }

@@ -41,9 +41,15 @@ public class Emergency {
     }
 
     public int getNumPatients() {
+
+        if (!patients.isEmpty()) {
+            return patients.size();
+        }
+
         return numPatients;
     }
 
+    // Retained for compatibility with older emergency records.
     public String getInjuryType() {
         return InjuryType;
     }
@@ -97,8 +103,28 @@ public class Emergency {
     // PATIENT MANAGEMENT
 
     public void addPatient(Patient patient) {
+
+        if (patient == null) {
+            return;
+        }
+
         patients.add(patient);
         numPatients = patients.size();
+    }
+
+    public boolean removePatient(String patient_ID) {
+
+        for (Patient patient : patients) {
+
+            if (patient.getPatient_ID().equals(patient_ID)) {
+
+                patients.remove(patient);
+                numPatients = patients.size();
+                return true;
+            }
+        }
+
+        return false;
     }
 
     // UML METHOD

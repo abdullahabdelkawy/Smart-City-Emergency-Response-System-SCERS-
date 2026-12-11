@@ -3,11 +3,13 @@ package presentation;
 
 import business.EmergencyManagementSystem;
 import model.Emergency;
+import model.Patient;
 import model.Reporter;
 
 import javax.swing.*;
 import java.awt.*;
 import java.io.IOException;
+import java.util.ArrayList;
 
 public class ReporterFrame extends JFrame {
 
@@ -23,55 +25,112 @@ public class ReporterFrame extends JFrame {
     private JTextField locationField;
     private JTextField patientsField;
 
-    private JComboBox<String> injuryTypeBox;
-    private JComboBox<String> severityBox;
+    private JPanel patientPanel;
+
+    private final ArrayList<JComboBox<String>> injuryTypeBoxes =
+            new ArrayList<>();
+
+    private final ArrayList<JComboBox<String>> severityBoxes =
+            new ArrayList<>();
+
+    private int generatedPatientCount = 0;
+
+    private final String[] injuryTypes = {
+            "Fracture",
+            "Burn",
+            "Cardiac",
+            "Respiratory",
+            "Accident",
+            "Other"
+    };
+
+    private final String[] severityLevels = {
+            "Low",
+            "Medium",
+            "High",
+            "Critical"
+    };
 
     public ReporterFrame(EmergencyManagementSystem system) {
 
         this.system = system;
 
         setTitle("Emergency Reporter");
-        setSize(650, 650);
+        setSize(850, 750);
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
         setLocationRelativeTo(null);
-        setResizable(false);
 
-        JPanel mainPanel = new JPanel(new BorderLayout(10, 10));
-        mainPanel.setBorder(
-                BorderFactory.createEmptyBorder(20, 30, 20, 30)
+        JPanel mainPanel = new JPanel();
+        mainPanel.setLayout(
+                new BoxLayout(mainPanel, BoxLayout.Y_AXIS)
         );
 
-        // =========================
-        // TITLE
-        // =========================
+        mainPanel.setBorder(
+                BorderFactory.createEmptyBorder(20, 25, 20, 25)
+        );
+
+        // HEADER
 
         JLabel title = new JLabel(
                 "Emergency Reporter",
                 SwingConstants.CENTER
         );
 
-        title.setFont(new Font("Arial", Font.BOLD, 24));
+        title.setFont(new Font("Arial", Font.BOLD, 25));
+        title.setAlignmentX(Component.CENTER_ALIGNMENT);
 
         JLabel subtitle = new JLabel(
-                "Enter the reporter and emergency information.",
-                SwingConstants.CENTER
+                "Enter emergency and individual patient information."
         );
 
-        JPanel headerPanel = new JPanel(new GridLayout(2, 1, 5, 5));
-        headerPanel.add(title);
-        headerPanel.add(subtitle);
+        subtitle.setAlignmentX(Component.CENTER_ALIGNMENT);
 
-        // =========================
-        // FORM
-        // =========================
+        mainPanel.add(title);
+        mainPanel.add(Box.createVerticalStrut(5));
+        mainPanel.add(subtitle);
+        mainPanel.add(Box.createVerticalStrut(20));
 
-        JPanel formPanel = new JPanel(new GridLayout(0, 2, 12, 12));
+        // REPORTER INFORMATION
+
+        JPanel reporterPanel =
+                new JPanel(new GridLayout(0, 2, 10, 10));
+
+        reporterPanel.setBorder(
+                BorderFactory.createTitledBorder("Reporter Information")
+        );
 
         firstNameField = new JTextField();
         lastNameField = new JTextField();
-        reporterIDField = new JTextField("R001");
+
+        reporterIDField = new JTextField(
+                system.getReporterService().generateReporterID()
+        );
+        reporterIDField.setEditable(false);
+
+        reporterIDField.setBackground(
+                UIManager.getColor("TextField.inactiveBackground")
+        );
+
         emailField = new JTextField();
         phoneField = new JTextField();
+
+        addField(reporterPanel, "First Name:", firstNameField);
+        addField(reporterPanel, "Last Name:", lastNameField);
+        addField(reporterPanel, "Reporter ID:", reporterIDField);
+        addField(reporterPanel, "Email:", emailField);
+        addField(reporterPanel, "Phone Number:", phoneField);
+
+        mainPanel.add(reporterPanel);
+        mainPanel.add(Box.createVerticalStrut(15));
+
+        // EMERGENCY INFORMATION
+
+        JPanel emergencyPanel =
+                new JPanel(new GridLayout(0, 2, 10, 10));
+
+        emergencyPanel.setBorder(
+                BorderFactory.createTitledBorder("Emergency Information")
+        );
 
         incidentIDField = new JTextField(generateIncidentID());
         incidentIDField.setEditable(false);
@@ -79,42 +138,54 @@ public class ReporterFrame extends JFrame {
         locationField = new JTextField();
         patientsField = new JTextField();
 
-        injuryTypeBox = new JComboBox<>(new String[]{
-                "Fracture",
-                "Burn",
-                "Cardiac",
-                "Respiratory",
-                "Accident",
-                "Other"
-        });
+        addField(emergencyPanel, "Incident ID:", incidentIDField);
+        addField(emergencyPanel, "Location:", locationField);
+        addField(emergencyPanel, "Number of Patients:", patientsField);
 
-        severityBox = new JComboBox<>(new String[]{
-                "Low",
-                "Medium",
-                "High",
-                "Critical"
-        });
+        JButton generateButton =
+                new JButton("Generate Patient Fields");
 
-        addField(formPanel, "First Name:", firstNameField);
-        addField(formPanel, "Last Name:", lastNameField);
-        addField(formPanel, "Reporter ID:", reporterIDField);
-        addField(formPanel, "Email:", emailField);
-        addField(formPanel, "Phone Number:", phoneField);
+        emergencyPanel.add(new JLabel("Patient Details:"));
+        emergencyPanel.add(generateButton);
 
-        addField(formPanel, "Incident ID:", incidentIDField);
-        addField(formPanel, "Location:", locationField);
-        addField(formPanel, "Number of Patients:", patientsField);
-        addField(formPanel, "Injury Type:", injuryTypeBox);
-        addField(formPanel, "Severity:", severityBox);
+        mainPanel.add(emergencyPanel);
+        mainPanel.add(Box.createVerticalStrut(15));
 
-        // =========================
+        // PATIENT DETAILS
+
+        patientPanel = new JPanel();
+
+        patientPanel.setLayout(
+                new BoxLayout(patientPanel, BoxLayout.Y_AXIS)
+        );
+
+        patientPanel.setBorder(
+                BorderFactory.createTitledBorder(
+                        "Individual Patient Details"
+                )
+        );
+
+        patientPanel.add(new JLabel(
+                "Enter the number of patients and generate their fields."
+        ));
+
+        mainPanel.add(patientPanel);
+        mainPanel.add(Box.createVerticalStrut(20));
+
         // BUTTONS
-        // =========================
 
         JButton submitButton = new JButton("Submit Emergency");
-        JButton logoutButton = new JButton("Back to Role Selection");
 
-        submitButton.addActionListener(e -> submitEmergency());
+        JButton logoutButton =
+                new JButton("Back to Role Selection");
+
+        generateButton.addActionListener(
+                e -> generatePatientFields()
+        );
+
+        submitButton.addActionListener(
+                e -> submitEmergency()
+        );
 
         logoutButton.addActionListener(e -> {
             dispose();
@@ -126,16 +197,16 @@ public class ReporterFrame extends JFrame {
         buttonPanel.add(submitButton);
         buttonPanel.add(logoutButton);
 
-        // =========================
-        // MAIN LAYOUT
-        // =========================
+        mainPanel.add(buttonPanel);
 
-        mainPanel.add(headerPanel, BorderLayout.NORTH);
-        mainPanel.add(formPanel, BorderLayout.CENTER);
-        mainPanel.add(buttonPanel, BorderLayout.SOUTH);
+        JScrollPane scrollPane = new JScrollPane(mainPanel);
 
-        add(mainPanel);
+        scrollPane.getVerticalScrollBar().setUnitIncrement(16);
+
+        add(scrollPane);
     }
+
+    // ADD FORM FIELD
 
     private void addField(
             JPanel panel,
@@ -147,12 +218,15 @@ public class ReporterFrame extends JFrame {
         panel.add(component);
     }
 
+    // GENERATE INCIDENT ID
+
     private String generateIncidentID() {
 
         int number = 1;
         String incidentID;
 
         do {
+
             incidentID = String.format("E%03d", number);
             number++;
 
@@ -162,11 +236,127 @@ public class ReporterFrame extends JFrame {
         return incidentID;
     }
 
-    private void submitEmergency() {
+    // GENERATE UNIQUE PATIENT ID
 
-        // =========================
-        // GET FORM VALUES
-        // =========================
+    private String generatePatientID(
+            ArrayList<Patient> newPatients
+    ) {
+
+        int number = 1;
+        String patientID;
+
+        do {
+
+            patientID = String.format("P%03d", number);
+            number++;
+
+        } while (
+                system.getPatientService().findPatient(patientID) != null
+                        || containsPatientID(newPatients, patientID)
+        );
+
+        return patientID;
+    }
+
+    // CHECK PATIENTS CREATED IN CURRENT EMERGENCY
+
+    private boolean containsPatientID(
+            ArrayList<Patient> patients,
+            String patientID
+    ) {
+
+        for (Patient patient : patients) {
+
+            if (patient.getPatient_ID().equals(patientID)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    // GENERATE PATIENT FIELDS
+
+    private void generatePatientFields() {
+
+        int numberOfPatients;
+
+        try {
+
+            numberOfPatients = Integer.parseInt(
+                    patientsField.getText().trim()
+            );
+
+            if (numberOfPatients <= 0 || numberOfPatients > 20) {
+                throw new NumberFormatException();
+            }
+
+        } catch (NumberFormatException e) {
+
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Enter a valid number of patients between 1 and 20.",
+                    "Invalid Patient Count",
+                    JOptionPane.WARNING_MESSAGE
+            );
+
+            return;
+        }
+
+        injuryTypeBoxes.clear();
+        severityBoxes.clear();
+
+        patientPanel.removeAll();
+
+        patientPanel.add(new JLabel(
+                "Select the injury type and severity for each patient."
+        ));
+
+        patientPanel.add(Box.createVerticalStrut(10));
+
+        for (int i = 0; i < numberOfPatients; i++) {
+
+            JPanel individualPanel =
+                    new JPanel(new GridLayout(2, 2, 10, 8));
+
+            individualPanel.setBorder(
+                    BorderFactory.createTitledBorder(
+                            "Patient " + (i + 1)
+                    )
+            );
+
+            JComboBox<String> injuryTypeBox =
+                    new JComboBox<>(injuryTypes);
+
+            JComboBox<String> severityBox =
+                    new JComboBox<>(severityLevels);
+
+            injuryTypeBoxes.add(injuryTypeBox);
+            severityBoxes.add(severityBox);
+
+            individualPanel.add(new JLabel("Injury Type:"));
+            individualPanel.add(injuryTypeBox);
+
+            individualPanel.add(new JLabel("Severity:"));
+            individualPanel.add(severityBox);
+
+            individualPanel.setMaximumSize(
+                    new Dimension(Integer.MAX_VALUE, 100)
+            );
+
+            patientPanel.add(individualPanel);
+            patientPanel.add(Box.createVerticalStrut(8));
+        }
+
+        generatedPatientCount = numberOfPatients;
+
+        patientPanel.revalidate();
+        patientPanel.repaint();
+    }
+
+    // SUBMIT EMERGENCY
+
+    private void submitEmergency() {
 
         String firstName = firstNameField.getText().trim();
         String lastName = lastNameField.getText().trim();
@@ -177,9 +367,7 @@ public class ReporterFrame extends JFrame {
         String incidentID = incidentIDField.getText().trim();
         String location = locationField.getText().trim();
 
-        // =========================
-        // VALIDATE REQUIRED FIELDS
-        // =========================
+        // Validate required fields.
 
         if (firstName.isEmpty()
                 || lastName.isEmpty()
@@ -199,9 +387,7 @@ public class ReporterFrame extends JFrame {
             return;
         }
 
-        // =========================
-        // VALIDATE EMAIL
-        // =========================
+        // Validate email.
 
         if (!email.matches("^[\\w.-]+@[\\w.-]+\\.\\w{2,}$")) {
 
@@ -215,16 +401,13 @@ public class ReporterFrame extends JFrame {
             return;
         }
 
-        // =========================
-        // VALIDATE PHONE NUMBER
-        // =========================
+        // Validate phone.
 
         if (!phone.matches("\\d{11}")) {
 
             JOptionPane.showMessageDialog(
                     this,
-                    "Phone number must contain exactly 11 digits "
-                            + "and numbers only.",
+                    "Phone number must contain exactly 11 digits.",
                     "Invalid Phone Number",
                     JOptionPane.WARNING_MESSAGE
             );
@@ -232,9 +415,7 @@ public class ReporterFrame extends JFrame {
             return;
         }
 
-        // =========================
-        // VALIDATE PATIENT COUNT
-        // =========================
+        // Validate patient count.
 
         int numberOfPatients;
 
@@ -244,7 +425,7 @@ public class ReporterFrame extends JFrame {
                     patientsField.getText().trim()
             );
 
-            if (numberOfPatients <= 0) {
+            if (numberOfPatients <= 0 || numberOfPatients > 20) {
                 throw new NumberFormatException();
             }
 
@@ -252,7 +433,7 @@ public class ReporterFrame extends JFrame {
 
             JOptionPane.showMessageDialog(
                     this,
-                    "Number of patients must be a positive integer.",
+                    "Enter a valid number of patients between 1 and 20.",
                     "Invalid Patient Count",
                     JOptionPane.WARNING_MESSAGE
             );
@@ -260,9 +441,37 @@ public class ReporterFrame extends JFrame {
             return;
         }
 
-        // =========================
-        // CREATE OBJECTS
-        // =========================
+        // Ensure patient fields were generated.
+
+        if (generatedPatientCount != numberOfPatients
+                || injuryTypeBoxes.size() != numberOfPatients
+                || severityBoxes.size() != numberOfPatients) {
+
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Please click Generate Patient Fields first.",
+                    "Patient Details Missing",
+                    JOptionPane.WARNING_MESSAGE
+            );
+
+            return;
+        }
+
+        // Check reporter ID is still valid.
+
+        if (system.getReporterService().findReporter(reporterID) != null) {
+
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Reporter ID already exists. Please reopen the form.",
+                    "Duplicate Reporter ID",
+                    JOptionPane.ERROR_MESSAGE
+            );
+
+            return;
+        }
+
+        // Create reporter.
 
         Reporter reporter = new Reporter(
                 firstName,
@@ -272,31 +481,54 @@ public class ReporterFrame extends JFrame {
                 reporterID
         );
 
+        // Create patients with unique IDs.
+
+        ArrayList<Patient> patients = new ArrayList<>();
+
+        for (int i = 0; i < numberOfPatients; i++) {
+
+            String patientID = generatePatientID(patients);
+
+            String injuryType =
+                    (String) injuryTypeBoxes.get(i).getSelectedItem();
+
+            String severity =
+                    (String) severityBoxes.get(i).getSelectedItem();
+
+            Patient patient = new Patient(
+                    patientID,
+                    injuryType,
+                    severity
+            );
+
+            patients.add(patient);
+        }
+
+        // Create emergency.
+
         Emergency emergency = new Emergency(
                 location,
                 incidentID,
                 numberOfPatients,
-                (String) injuryTypeBox.getSelectedItem(),
-                (String) severityBox.getSelectedItem(),
+                "Multiple",
+                "Multiple",
                 "Pending"
         );
 
-        // =========================
-        // SUBMIT EMERGENCY
-        // =========================
+        // Submit emergency, reporter and patients.
 
         Emergency submittedEmergency =
                 system.getReporterService().submitEmergency(
                         reporter,
-                        emergency
+                        emergency,
+                        patients
                 );
 
         if (submittedEmergency == null) {
 
             JOptionPane.showMessageDialog(
                     this,
-                    "Emergency submission failed. "
-                            + "Please check whether the incident ID already exists.",
+                    "Emergency submission failed. Please check the IDs.",
                     "Submission Failed",
                     JOptionPane.ERROR_MESSAGE
             );
@@ -304,20 +536,46 @@ public class ReporterFrame extends JFrame {
             return;
         }
 
-        // =========================
-        // SAVE DATA
-        // =========================
+        // Save data.
 
         try {
 
             system.saveData();
 
+            StringBuilder confirmation = new StringBuilder();
+
+            confirmation.append("Emergency reported successfully!\n\n");
+
+            confirmation.append("Reporter ID: ")
+                    .append(reporterID).append("\n");
+
+            confirmation.append("Incident ID: ")
+                    .append(incidentID).append("\n");
+
+            confirmation.append("Location: ")
+                    .append(location).append("\n");
+
+            confirmation.append("Patients: ")
+                    .append(numberOfPatients).append("\n\n");
+
+            for (int i = 0; i < patients.size(); i++) {
+
+                Patient patient = patients.get(i);
+
+                confirmation.append("Patient ")
+                        .append(i + 1).append(": ")
+                        .append(patient.getPatient_ID()).append("\n");
+
+                confirmation.append("Injury: ")
+                        .append(patient.getInjuryType()).append("\n");
+
+                confirmation.append("Severity: ")
+                        .append(patient.getSeverity()).append("\n\n");
+            }
+
             JOptionPane.showMessageDialog(
                     this,
-                    "Emergency reported successfully!\n\n"
-                            + "Incident ID: " + incidentID + "\n"
-                            + "Location: " + location + "\n"
-                            + "Status: Pending",
+                    confirmation.toString(),
                     "Success",
                     JOptionPane.INFORMATION_MESSAGE
             );
@@ -328,8 +586,7 @@ public class ReporterFrame extends JFrame {
 
             JOptionPane.showMessageDialog(
                     this,
-                    "Emergency was submitted in memory, "
-                            + "but could not be saved to the files.\n"
+                    "Emergency was submitted but could not be saved.\n"
                             + e.getMessage(),
                     "Saving Error",
                     JOptionPane.ERROR_MESSAGE
@@ -337,11 +594,17 @@ public class ReporterFrame extends JFrame {
         }
     }
 
+    // CLEAR FORM
+
     private void clearForm() {
 
         firstNameField.setText("");
         lastNameField.setText("");
-        reporterIDField.setText("R001");
+
+        reporterIDField.setText(
+                system.getReporterService().generateReporterID()
+        );
+
         emailField.setText("");
         phoneField.setText("");
 
@@ -349,7 +612,18 @@ public class ReporterFrame extends JFrame {
         locationField.setText("");
         patientsField.setText("");
 
-        injuryTypeBox.setSelectedIndex(0);
-        severityBox.setSelectedIndex(0);
+        injuryTypeBoxes.clear();
+        severityBoxes.clear();
+
+        generatedPatientCount = 0;
+
+        patientPanel.removeAll();
+
+        patientPanel.add(new JLabel(
+                "Enter the number of patients and generate their fields."
+        ));
+
+        patientPanel.revalidate();
+        patientPanel.repaint();
     }
 }
