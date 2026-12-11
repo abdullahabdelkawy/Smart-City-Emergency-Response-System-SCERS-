@@ -22,7 +22,7 @@ public class ReporterFrame extends JFrame {
     private JTextField phoneField;
 
     private JTextField incidentIDField;
-    private JTextField locationField;
+    private JComboBox<String> locationBox;
     private JTextField patientsField;
 
     private JPanel patientPanel;
@@ -34,6 +34,14 @@ public class ReporterFrame extends JFrame {
             new ArrayList<>();
 
     private int generatedPatientCount = 0;
+
+    private final String[] locations = {
+            "Mokattam",
+            "Maadi",
+            "Heliopolis",
+            "Shorouk",
+            "Madinaty"
+    };
 
     private final String[] injuryTypes = {
             "Fracture",
@@ -135,11 +143,13 @@ public class ReporterFrame extends JFrame {
         incidentIDField = new JTextField(generateIncidentID());
         incidentIDField.setEditable(false);
 
-        locationField = new JTextField();
+        locationBox = new JComboBox<>(locations);
+        locationBox.setSelectedIndex(-1);
+
         patientsField = new JTextField();
 
         addField(emergencyPanel, "Incident ID:", incidentIDField);
-        addField(emergencyPanel, "Location:", locationField);
+        addField(emergencyPanel, "Location:", locationBox);
         addField(emergencyPanel, "Number of Patients:", patientsField);
 
         JButton generateButton =
@@ -354,6 +364,15 @@ public class ReporterFrame extends JFrame {
         patientPanel.repaint();
     }
 
+    // VALIDATE NAME
+
+    private boolean isValidName(String name) {
+
+        return name.matches(
+                "^[\\p{L}]+(?:[ '\\u002D][\\p{L}]+)*$"
+        );
+    }
+
     // SUBMIT EMERGENCY
 
     private void submitEmergency() {
@@ -365,7 +384,8 @@ public class ReporterFrame extends JFrame {
         String phone = phoneField.getText().trim();
 
         String incidentID = incidentIDField.getText().trim();
-        String location = locationField.getText().trim();
+
+        String location = (String) locationBox.getSelectedItem();
 
         // Validate required fields.
 
@@ -374,16 +394,48 @@ public class ReporterFrame extends JFrame {
                 || reporterID.isEmpty()
                 || email.isEmpty()
                 || phone.isEmpty()
-                || location.isEmpty()
+                || location == null
                 || patientsField.getText().trim().isEmpty()) {
 
             JOptionPane.showMessageDialog(
                     this,
-                    "Please complete all fields.",
+                    "Please complete all fields and select a location.",
                     "Missing Information",
                     JOptionPane.WARNING_MESSAGE
             );
 
+            return;
+        }
+
+        // Validate first name.
+
+        if (!isValidName(firstName)) {
+
+            JOptionPane.showMessageDialog(
+                    this,
+                    "First name must contain letters only.\n"
+                            + "Spaces, hyphens and apostrophes are allowed.",
+                    "Invalid First Name",
+                    JOptionPane.WARNING_MESSAGE
+            );
+
+            firstNameField.requestFocus();
+            return;
+        }
+
+        // Validate last name.
+
+        if (!isValidName(lastName)) {
+
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Last name must contain letters only.\n"
+                            + "Spaces, hyphens and apostrophes are allowed.",
+                    "Invalid Last Name",
+                    JOptionPane.WARNING_MESSAGE
+            );
+
+            lastNameField.requestFocus();
             return;
         }
 
@@ -609,7 +661,7 @@ public class ReporterFrame extends JFrame {
         phoneField.setText("");
 
         incidentIDField.setText(generateIncidentID());
-        locationField.setText("");
+        locationBox.setSelectedIndex(-1);
         patientsField.setText("");
 
         injuryTypeBoxes.clear();
